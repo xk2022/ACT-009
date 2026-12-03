@@ -725,8 +725,10 @@
       </div>
       <p class="pay-note reveal">完成報名表填寫及費用繳交後，始完成報名程序</p>
     </div>
-    <div style="text-align:center;margin-top:36px" class="reveal">
-      <a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSdx2wImIfki8QMNlgtuXBEAnxnbJro1yDYGQCOlRCSHCPeD7g/viewform" target="_blank" rel="noopener">前往報名表單 →</a>
+    <div id="native-registration" data-registration-url="" style="margin-top:36px">
+      <div id="registration-fallback" style="text-align:center">
+        <a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSdx2wImIfki8QMNlgtuXBEAnxnbJro1yDYGQCOlRCSHCPeD7g/viewform" target="_blank" rel="noopener">前往報名表單 →</a>
+      </div>
     </div>
   </div>
 </section>
@@ -739,6 +741,19 @@
 <div class="sticky-cta" id="stickyCta"><a class="btn" href="#register">立即報名 →</a></div>
 
 <script>
+  // Native registration is activated only after an Apps Script deployment is verified.
+  const registration = document.getElementById("native-registration");
+  const registrationUrl = registration.dataset.registrationUrl;
+  if (/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(registrationUrl)) {
+    const frame = document.createElement("iframe");
+    frame.src = registrationUrl;
+    frame.title = "ACT-009 線上報名";
+    frame.style.cssText = "width:100%;height:1050px;border:1px solid #8f7341;border-radius:12px;background:#101b35";
+    registration.replaceChildren(frame);
+    document.querySelector(".reg-period").textContent = "報名期間 2026/11/30 – 12/29｜網站線上報名";
+    document.querySelector("#register .step p").textContent = "於本頁完成報名資料填寫。";
+  }
+
   // nav + sticky CTA
   const nav = document.getElementById("nav"), sticky = document.getElementById("stickyCta");
   const onScroll = () => {
