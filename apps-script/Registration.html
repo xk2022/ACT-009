@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-Hant"><head><base target="_top"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;color:#f8eeda;background:#101b35;font:16px/1.6 system-ui,sans-serif}main{padding:24px;max-width:850px;margin:auto}h1{font-size:24px;color:#f3dca4;margin:0 0 10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:block}input,select{width:100%;padding:10px;margin-top:5px;border:1px solid #a78b55;background:#fff;color:#162039;border-radius:7px;font:inherit}button{width:100%;padding:13px;background:#e1b970;color:#141b2d;border:0;border-radius:8px;font-weight:700;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.consent{margin:18px 0;display:flex;gap:8px;align-items:flex-start}.consent input{width:auto;margin-top:7px}.status{padding:10px 0;color:#f3dca4}.trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}@media(max-width:600px){main{padding:15px}.grid{grid-template-columns:1fr}}
+</style></head><body><main><h1>活動報名表</h1><p id="availability" role="status">正在查詢報名名額…</p><form id="register"><div class="grid">
+<label>所屬地區<select name="region" required><option value="">請選擇</option><option>3501</option><option>3502</option><option>其他</option></select></label>
+<label>關於您的身份<select name="identity" required><option value="">請選擇</option><option>扶青社友</option><option>扶輪社友</option><option>來賓</option></select></label>
+<label>所屬社<select name="club" required><option value="">請選擇</option><? for (const club of clubs) { ?><option><?= club ?></option><? } ?><option>其他</option></select></label>
+<label>其他所屬社（請填寫社名）<input name="other" maxlength="80"></label>
+<label>Call name<input name="callName" required maxlength="50"></label><label>中文名<input name="name" required maxlength="50"></label>
+<label>本年度最大職稱<input name="role" maxlength="80"></label>
+<label>葷素<select name="diet" required><option value="">請選擇</option><option>葷食</option><option>素食</option></select></label>
+<label>匯款帳號後五碼<input name="remittance" required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="off"></label></div>
+<div class="trap" aria-hidden="true"><label>請留空<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<label class="consent"><input type="checkbox" name="consent" required><span>我同意主辦單位為活動報名、名單管理及核對繳費使用上述資料。</span></label>
+<p>註冊費：社友 NT$800／來賓 NT$1,000。登記送出後由主辦單位核對繳費。</p><button type="submit" id="submit" disabled>送出報名</button><p id="result" class="status" role="status" aria-live="polite"></p></form></main>
+<script>
+const form=document.getElementById('register'), submit=document.getElementById('submit'), result=document.getElementById('result'), availability=document.getElementById('availability');
+const token=crypto.randomUUID(); let open=false, sending=false, completed=false;
+function updateStatus(s){open=s.open;availability.textContent='已登記 '+s.count+' 人／剩餘 '+s.remaining+' 名'+(s.open?'':'（報名目前未開放）');submit.disabled=!open||sending||completed;}
+function fail(message){sending=false;submit.disabled=!open||completed;result.textContent=message;}
+google.script.run.withSuccessHandler(updateStatus).withFailureHandler(()=>{availability.textContent='目前無法查詢名額，請稍後重新整理。';}).getAvailability();
+function updateClubs(){const is3502=form.elements.region.value==='3502';for(const option of form.elements.club.options){if(option.value&&option.value!=='其他') option.disabled=!is3502;}if(!is3502&&form.elements.club.value!=='其他')form.elements.club.value='';form.elements.other.required=form.elements.club.value==='其他'&&form.elements.identity.value!=='來賓';}
+form.elements.region.addEventListener('change',updateClubs);form.elements.club.addEventListener('change',updateClubs);form.elements.identity.addEventListener('change',updateClubs);updateClubs();
+form.addEventListener('submit',event=>{event.preventDefault();if(sending||completed||!open)return;const data=Object.fromEntries(new FormData(form));data.consent=form.elements.consent.checked;data.token=token;sending=true;submit.disabled=true;result.textContent='正在確認報名…';google.script.run.withSuccessHandler(s=>{completed=true;sending=false;updateStatus(s);result.textContent='已成功登記，請等候主辦單位核對繳費。報名識別碼：'+s.token;form.reset();for(const element of form.elements) element.disabled=true;}).withFailureHandler(err=>{fail('未能確認登記，請保留此頁並重試。'+(err&&err.message?' '+err.message:''));}).submitRegistration(data);});
+</script></body></html>
